@@ -240,6 +240,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 const nf = (n, d = 0) => new Intl.NumberFormat("ru-RU", {maximumFractionDigits:d, minimumFractionDigits:0}).format(n);
 const dec = a => CRYPTO.includes(a) && a !== "USDT" ? 6 : 2;
 const eur = n => nf(Math.round(n)) + " €";
+const usd = n => { const R = state.data && state.data.rates, r = R ? (R.USDT||R.USD) : 0; return r ? nf(Math.round(n/r)) + " USDT" : ""; };
 const ym = d => d.slice(0, 7);
 const state = {data:null, tab:"accounts", month:null, filter:"all"};
 
@@ -551,7 +552,7 @@ function accounts(){
       <button class="gh" data-g="${esc(g.name)}" aria-expanded="${open}">
         <span class="ico">${ICON[g.name]}</span>
         <span class="gt"><b>${g.name}</b><small>${accs.length} ${plural(accs.length,"счёт","счёта","счетов")}</small></span>
-        <span class="gs"><b>${eur(sum)}</b><small>${pc}%</small></span>${CHEV}
+        <span class="gs"><b>${eur(sum)}</b><small>${usd(sum)} · ${pc}%</small></span>${CHEV}
       </button>
       <div class="gbody"><div class="ginner">${accs.map(a => accRow(g.name, a)).join("")}</div></div>
     </section>`;
@@ -561,21 +562,21 @@ function accRow(gname, a){
   const one = a.items.length === 1, key = gname + "|" + a.name;
   if (one) {
     const h = a.items[0];
-    return `<div class="acc"><div class="ar"><div class="l"><div>${esc(a.name)}</div><div class="meta">${nf(h.amount, dec(h.asset))} ${esc(h.asset)}</div></div><div class="r">${eur(h.eur)}</div></div></div>`;
+    return `<div class="acc"><div class="ar"><div class="l"><div>${esc(a.name)}</div><div class="meta">${nf(h.amount, dec(h.asset))} ${esc(h.asset)}</div></div><div class="r">${eur(h.eur)}<div class="meta">${usd(h.eur)}</div></div></div></div>`;
   }
   const open = !!ui.open[key];
   const big = a.items.filter(h => h.eur >= 5 || h.asset === "EUR"), small = a.items.filter(h => !(h.eur >= 5 || h.asset === "EUR"));
-  const aiRow = h => `<div class="ai${!h.eur && h.asset !== "EUR" ? " np" : ""}"><div><div>${esc(h.asset)}</div><div class="meta">${nf(h.amount, dec(h.asset))}</div></div><div class="r"><div>${h.eur ? eur(h.eur) : "—"}</div>${!h.eur && h.asset !== "EUR" ? '<div class="meta">без цены</div>' : ""}</div></div>`;
+  const aiRow = h => `<div class="ai${!h.eur && h.asset !== "EUR" ? " np" : ""}"><div><div>${esc(h.asset)}</div><div class="meta">${nf(h.amount, dec(h.asset))}</div></div><div class="r"><div>${h.eur ? eur(h.eur) : "—"}</div>${h.eur ? `<div class="meta">${usd(h.eur)}</div>` : ""}${!h.eur && h.asset !== "EUR" ? '<div class="meta">без цены</div>' : ""}</div></div>`;
   const names = a.items.slice(0,3).map(h => h.asset).join(", ");
   const rest = a.items.length - 3;
   return `<div class="acc" data-open="${open}">
     <button class="ar" data-a="${esc(key)}" aria-expanded="${open}">
       <div class="l"><div>${esc(a.name)}</div><div class="meta">${a.items.length} ${plural(a.items.length,"актив","актива","активов")}: ${names}${rest > 0 ? " и ещё " + rest : ""}</div></div>
-      <div class="r">${eur(a.eur)}${CHEV}</div>
+      <div class="r"><div>${eur(a.eur)}</div><div class="meta">${usd(a.eur)}</div>${CHEV}</div>
     </button>
     <div class="abody"><div class="ainner"><div class="aitems">
       ${big.map(aiRow).join("")}
-      ${small.length ? `<div class="small" data-open="${!!ui.open[key + "|s"]}"><button class="ar" data-a="${esc(key + "|s")}" aria-expanded="${!!ui.open[key + "|s"]}"><div class="l">Мелочь: ${small.length} ${plural(small.length,"позиция","позиции","позиций")}</div><div class="r">${eur(small.reduce((s,h)=>s+h.eur,0))}${CHEV}</div></button>
+      ${small.length ? `<div class="small" data-open="${!!ui.open[key + "|s"]}"><button class="ar" data-a="${esc(key + "|s")}" aria-expanded="${!!ui.open[key + "|s"]}"><div class="l">Мелочь: ${small.length} ${plural(small.length,"позиция","позиции","позиций")}</div><div class="r"><div>${eur(small.reduce((s,h)=>s+h.eur,0))}</div><div class="meta">${usd(small.reduce((s,h)=>s+h.eur,0))}</div>${CHEV}</div></button>
         <div class="abody"><div class="ainner">${small.map(aiRow).join("")}</div></div></div>` : ""}
     </div></div></div>
   </div>`;
