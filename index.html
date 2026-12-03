@@ -346,6 +346,7 @@ function reviewNow(){ state.filter = "review"; tab("ops"); }
 /* ---------- net worth chart ---------- */
 function chartCard(){
   const h = (state.data.history || []).map(p => ({t: new Date(p.ts).getTime(), v: Number(p.total_eur)}));
+  const live = state.data.holdings.reduce((s,x) => s + (x.eur||0), 0); if (live) h.push({t: Date.now(), v: live});
   const rng = state.range || "month";
   const span = rng === "week" ? 7 : rng === "month" ? 30 : 3650;
   const from = Date.now() - span * 864e5;
